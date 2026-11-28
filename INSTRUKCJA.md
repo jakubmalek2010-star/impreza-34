@@ -9,12 +9,9 @@ Są dwa tryby:
 
 ---
 
-## 1. Wrzuć aplikację do internetu (za darmo)
+## 1. Adres aplikacji
 
-1. Rozpakuj ZIP. Powinien powstać folder z plikiem `index.html` i resztą plików.
-2. Wejdź na **https://app.netlify.com/drop** i załóż darmowe konto. Możesz zalogować się kontem Google.
-3. Przeciągnij **cały folder** na stronę.
-4. Dostaniesz adres w stylu `https://nazwa-123.netlify.app`. W **Site configuration → Change site name** możesz go zmienić, np. na `impreza34`.
+**https://jakubmalek2010-star.github.io/impreza-34/**
 
 ### Ikonka na telefonie
 
@@ -23,7 +20,7 @@ Są dwa tryby:
 
 Pierwsze otwarcie musi być z internetem. Potem aplikacja otwiera się też bez niego.
 
-W tym momencie aplikacja już działa w trybie „tylko na tym telefonie”.
+Aktualizacja: zmiana pliku w tym repozytorium na GitHubie sama trafia na stronę po około minucie.
 
 ---
 
@@ -49,11 +46,11 @@ service cloud.firestore {
 
    Dzięki temu listę z numerami rodziców widzicie tylko wy dwaj. Dopisujesz kogoś, dodając jego e-mail tutaj i w kroku 3.
 
-6. **Domena:** wybierz Authentication, potem Settings, potem **Authorized domains**, potem Add domain. Wpisz swój adres z Netlify, np. `impreza34.netlify.app`.
+6. **Domena:** wybierz Authentication, potem Settings, potem **Authorized domains**, potem Add domain. Wpisz `jakubmalek2010-star.github.io`.
 7. **Konfiguracja:** kliknij ⚙️ (Project settings), w sekcji **Your apps** kliknij ikonę `</>` (Web) i zarejestruj aplikację. Skopiuj fragment `const firebaseConfig = { … }`.
 8. W aplikacji wejdź w **Ustawienia**, wklej fragment w pole „Konfiguracja Firebase” i kliknij **Włącz wspólną listę**. Pojawi się logowanie, wtedy wpisz e-mail i hasło.
 
-**Żeby Dominik nie musiał nic wklejać:** w pliku `index.html` znajdź linię `const FIREBASE_CONFIG=null;`. Zamień `null` na obiekt z kroku 7, czyli to, co jest w nawiasach `{ … }`. Potem jeszcze raz przeciągnij folder na Netlify (Deploys → przeciągnij folder). Od tej pory każdy, kto otworzy adres, od razu zobaczy logowanie.
+**Żeby Dominik nie musiał nic wklejać:** w pliku `index.html` znajdź linię `const FIREBASE_CONFIG=null;`. Zamień `null` na obiekt z kroku 7, czyli to, co jest w nawiasach `{ … }`. Plik możesz edytować prosto na GitHubie: otwórz `index.html` i kliknij ✏️, a potem Commit changes. Od tej pory każdy, kto otworzy adres, od razu zobaczy logowanie.
 
 Klucz `apiKey` z Firebase nie jest tajny. Listę chronią reguły z kroku 5.
 
