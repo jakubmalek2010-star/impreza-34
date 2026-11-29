@@ -2,7 +2,7 @@
  "app": "3/4",
  "v": 1,
  "at": "2026-11-28T17:30:00.000Z",
- "event": {"title": "3/4 metek", "date": "", "place": "", "price": 280, "deposit": 100, "limit": 170,
+ "event": {"title": "3/4 metek", "date": "", "place": "", "price": 320, "deposit": 100, "limit": 170,
   "schools": [{"name": "Sienkiewicz", "classes": ["A","B","C"]}, {"name": "Norwid", "classes": ["A","B","C","D"]}, {"name": "Traugutt", "classes": ["A","B","C"]}],
   "theme": {"preset": "mono", "bg": "#0a0a0a", "card": "#161616", "line": "#2a2a2a", "text": "#fafafa", "muted": "#9a9a9a", "field": "#101010", "accent": "#ffffff", "accent2": "#8a8a8a", "font": "Bricolage Grotesque", "kicker": "System organizatorów"}},
  "signups": [],

@@ -486,7 +486,7 @@
    Przykład: const FIREBASE_CONFIG={apiKey:"…",authDomain:"…",projectId:"…",appId:"…"}; */
 const FIREBASE_CONFIG=null;
 const DEFAULT_SCHOOLS=[{name:"Sienkiewicz",classes:["A","B","C"]},{name:"Norwid",classes:["A","B","C","D"]},{name:"Traugutt",classes:["A","B","C"]}];
-const DEFAULT_EVENT={title:"3/4 metek",date:"",place:"",price:280,deposit:100,limit:170,goal:54400,schools:DEFAULT_SCHOOLS,theme:{preset:"mono",bg:"#0a0a0a",card:"#161616",line:"#2a2a2a",text:"#fafafa",muted:"#9a9a9a",field:"#101010",accent:"#ffffff",accent2:"#8a8a8a",font:"Bricolage Grotesque",kicker:"System organizatorów"}};
+const DEFAULT_EVENT={title:"3/4 metek",date:"",place:"",price:320,deposit:100,limit:170,goal:54400,schools:DEFAULT_SCHOOLS,theme:{preset:"mono",bg:"#0a0a0a",card:"#161616",line:"#2a2a2a",text:"#fafafa",muted:"#9a9a9a",field:"#101010",accent:"#ffffff",accent2:"#8a8a8a",font:"Bricolage Grotesque",kicker:"System organizatorów"}};
 const PRESETS={
   neon:{name:"Neon",bg:"#0f0d17",card:"#1a1726",line:"#2c2840",text:"#f3f0ff",muted:"#a39fbd",field:"#120f1c",accent:"#ff4fa3",accent2:"#7c5cff"},
   gold:{name:"Złoto",bg:"#0d0c0a",card:"#1a1814",line:"#332e24",text:"#f7f1e3",muted:"#b3a88f",field:"#12110e",accent:"#d4af37",accent2:"#f0d78c"},
@@ -1169,7 +1169,7 @@ async function startApp(){
     if(!d){$("app").classList.add("hidden");$("login").classList.remove("hidden");if(navigator.onLine===false)showMsg($("loginMsg"),"Brak internetu – pierwsze logowanie wymaga połączenia.",false);return;}
   }else d=makeLocalDb();
   db=d;isAdmin=true;let first=true;
-  db.doc("event/info").onSnapshot(s=>{ev={...DEFAULT_EVENT,...(dataOf(s)||{})};if(first){fillSettings();first=false;}if(!draftTheme)fillTheme();render();},()=>{});
+  db.doc("event/info").onSnapshot(s=>{ev={...DEFAULT_EVENT,...(dataOf(s)||{})};if(Number(ev.price)===280&&!ev.p320){ev={...ev,price:320,p320:true};db.doc("event/info").set(ev);return;}if(first){fillSettings();first=false;}if(!draftTheme)fillTheme();render();},()=>{});
   db.collection("signups").onSnapshot(s=>{rows=docsOf(s);render();},()=>{$("tbody").innerHTML='<tr><td colspan="10" class="empty c-empty">Nie udało się wczytać listy – sprawdź uprawnienia w Firebase.</td></tr>';});
   db.collection("tasks").onSnapshot(s=>{tasks=docsOf(s);renderTasks();},()=>{$("taskList").innerHTML='<li class="empty">Nie udało się wczytać zadań.</li>';});
   db.collection("paid").onSnapshot(s=>{legacyPaid={};docsOf(s).forEach(x=>{legacyPaid[x.id]=x;});render();},()=>{});
