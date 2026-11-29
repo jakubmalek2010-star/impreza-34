@@ -56,6 +56,8 @@
   .compbox{margin-top:16px;padding:12px 14px 14px;border:1px dashed var(--line);border-radius:14px}
   .sublbl{font-weight:600;font-size:14px}
   .paybox{margin-top:4px}
+  .compbox .paybox{margin-top:8px}
+  .c-comp .seg{margin-top:6px}
   .compbox label{margin-top:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
   @media(max-width:700px){.cgrid{grid-template-columns:1fr 1fr}}
@@ -284,6 +286,13 @@
           <div><label for="fPhoneM">Tel. matka</label><input id="fPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
           <div><label for="fPhoneO">Tel. ojciec</label><input id="fPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
         </div>
+        <div class="paybox"><label>Płatność gościa *</label>
+          <div class="seg" id="fStatus">
+            <button type="button" data-s="none">Brak</button>
+            <button type="button" data-s="deposit">Zaliczka</button>
+            <button type="button" data-s="full">Całość</button>
+          </div>
+        </div>
         <div class="compbox">
           <div class="sublbl">Osoba towarzysząca (opcjonalnie)</div>
           <div class="cgrid">
@@ -292,12 +301,12 @@
             <div><label for="fCompPhoneM">Tel. matka</label><input id="fCompPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
             <div><label for="fCompPhoneO">Tel. ojciec</label><input id="fCompPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
           </div>
-        </div>
-        <div class="paybox"><label>Płatność</label>
-          <div class="seg" id="fStatus">
-            <button type="button" data-s="none">Brak</button>
-            <button type="button" data-s="deposit">Zaliczka</button>
-            <button type="button" data-s="full">Całość</button>
+          <div class="paybox"><label>Płatność osoby towarzyszącej *</label>
+            <div class="seg" id="fCompStatus">
+              <button type="button" data-s="none">Brak</button>
+              <button type="button" data-s="deposit">Zaliczka</button>
+              <button type="button" data-s="full">Całość</button>
+            </div>
           </div>
         </div>
         <div class="btns">
@@ -536,7 +545,9 @@ function compParts(r){if(r.compFirst||r.compLast)return{first:r.compFirst||"",la
 function compPhones(r){const a=[];if(r.compPhoneM)a.push("M: "+fmtPhone(r.compPhoneM));if(r.compPhoneO)a.push("O: "+fmtPhone(r.compPhoneO));return a.join(" · ");}
 const COMP_IDS=["fCompFirst","fCompLast","fCompPhoneM","fCompPhoneO"];
 function statusOf(r){if(r.status)return r.status;const p=legacyPaid[r.id];if(p&&(p.full||p.paid))return"full";if(p&&p.deposit)return"deposit";return"none";}
-function paidOf(r){const s=statusOf(r),k=persons(r);return s==="full"?price()*k:s==="deposit"?deposit()*k:0;}
+function compStatusOf(r){return r.companion?(r.compStatus||statusOf(r)):null;}
+function payFor(s){return s==="full"?price():s==="deposit"?deposit():0;}
+function paidOf(r){return payFor(statusOf(r))+(r.companion?payFor(compStatusOf(r)):0);}
 function fmtPhone(v){v=String(v||"");if(!v.trim())return"";const plus=v.trim().startsWith("+");let d=v.replace(/\D/g,"");
   let pre="";if(plus){if(d.startsWith("48")&&d.length>2){pre="+48 ";d=d.slice(2);}else{pre="+";}}
   return (pre+(d.match(/.{1,3}/g)||[]).join(" ")).trim();}
@@ -622,7 +633,7 @@ function renderHeader(){
   if(ev.date)add("📅 "+fmtDate(ev.date));
   if(ev.place)add("📍 "+ev.place);
   const all=rows;let dep=0,full=0,cash=0,expected=0;
-  all.forEach(r=>{const s=statusOf(r);if(s==="full")full++;else if(s==="deposit")dep++;cash+=paidOf(r);expected+=price()*persons(r);});
+  all.forEach(r=>{[statusOf(r),compStatusOf(r)].forEach(s=>{if(s==="full")full++;else if(s==="deposit")dep++;});cash+=paidOf(r);expected+=price()*persons(r);});
   const tp=totalPersons();
   $("sPersons").textContent=tp;$("sPersonsLbl").textContent=limit()?"Osób / "+limit():"Osób";
   $("sRes").textContent=all.length;$("sDep").textContent=dep;$("sFull").textContent=full;
@@ -630,13 +641,15 @@ function renderHeader(){
   $("bar").style.width=limit()?Math.min(100,tp/limit()*100)+"%":"0";
 }
 function setFormStatus(s){formStatus=s;document.querySelectorAll("#fStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
-function updateAmount(){const k=compName($("fCompFirst").value,$("fCompLast").value)?2:1;const paid=formStatus==="full"?price()*k:formStatus==="deposit"?deposit()*k:0;
+let compFormStatus=null;
+function setCompStatus(s){compFormStatus=s;document.querySelectorAll("#fCompStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
+function updateAmount(){const has=!!compName($("fCompFirst").value,$("fCompLast").value),k=has?2:1;const paid=payFor(formStatus)+(has?payFor(compFormStatus):0);
   $("amountTxt").textContent=`${k} ${k===2?"osoby":"osoba"} · ${zl(price()*k)} · wpłacono ${zl(paid)}`;}
 function renderList(){
   const tb=$("tbody");tb.innerHTML="";
   const q=query.toLowerCase();
   const list=sorted().map((r,i)=>({r,i})).filter(({r})=>{
-    if(filter!=="all"&&statusOf(r)!==filter)return false;
+    if(filter!=="all"&&statusOf(r)!==filter&&compStatusOf(r)!==filter)return false;
     if(schoolF&&r.school!==schoolF)return false;
     if(classF&&r.cls!==classF)return false;
     if(q&&!(fullName(r)+" "+(r.companion||"")+" "+phM(r)+" "+(r.phoneO||"")+" "+(r.compPhoneM||"")+" "+(r.compPhoneO||"")+" "+scLabel(r)).toLowerCase().includes(q))return false;return true;});
@@ -652,15 +665,9 @@ function renderList(){
     const i=n++;
     const tr=document.createElement("tr");if(r.id===editId)tr.className="editing";
     const td=(t,c)=>{const d=document.createElement("td");if(c)d.className=c;if(t!=null)d.textContent=t;tr.appendChild(d);return d;};
-    td(i+1,"num");td(fullName(r),"c-name");{const c=td(scLabel(r)||"—","c-sc");c.innerHTML="";const sp=document.createElement("span");sp.className="sc";sp.textContent=scLabel(r)?"🏫 "+scLabel(r):"—";c.appendChild(sp);}if(r.companion){const c=td(r.companion,"c-comp");c.dataset.l="Osoba towarzysząca";const cp=compPhones(r);if(cp){const sp=document.createElement("span");sp.className="cph";sp.textContent="📞 "+cp;c.appendChild(sp);}}else td("—","c-comp hide-m");const pm=td(phM(r)||"—","c-ph");pm.dataset.l="Tel. matka";pm.style.whiteSpace="nowrap";const po=td(fmtPhone(r.phoneO)||"—","c-ph");po.dataset.l="Tel. ojciec";po.style.whiteSpace="nowrap";
-    const seg=document.createElement("div");seg.className="seg";const st=statusOf(r);
-    ["none","deposit","full"].forEach(s=>{const b=document.createElement("button");b.type="button";b.textContent=s==="none"?"Brak":STATUS_LBL[s];b.className=st===s?"on "+s:"";
-      b.onclick=async()=>{if(st===s)return;
-        const ok=await askConfirm(fullName(r)+(r.companion?" + "+r.companion:""),STATUS_LBL[st],STATUS_LBL[s]);if(!ok)return;
-        seg.querySelectorAll("button").forEach(x=>x.disabled=true);
-        try{await db.doc("signups/"+r.id).set({...stripId(r),status:s,updatedAt:Date.now()});}catch(e){$("listMsg").textContent="Nie udało się zmienić płatności.";}
-        seg.querySelectorAll("button").forEach(x=>x.disabled=false);};seg.appendChild(b);});
-    td(null,"c-seg").appendChild(seg);
+    td(i+1,"num");td(fullName(r),"c-name");{const c=td(scLabel(r)||"—","c-sc");c.innerHTML="";const sp=document.createElement("span");sp.className="sc";sp.textContent=scLabel(r)?"🏫 "+scLabel(r):"—";c.appendChild(sp);}let compCell=null;if(r.companion){const c=td(r.companion,"c-comp");compCell=c;c.dataset.l="Osoba towarzysząca";const cp=compPhones(r);if(cp){const sp=document.createElement("span");sp.className="cph";sp.textContent="📞 "+cp;c.appendChild(sp);}}else td("—","c-comp hide-m");const pm=td(phM(r)||"—","c-ph");pm.dataset.l="Tel. matka";pm.style.whiteSpace="nowrap";const po=td(fmtPhone(r.phoneO)||"—","c-ph");po.dataset.l="Tel. ojciec";po.style.whiteSpace="nowrap";
+    const seg=makeSeg(r,"status");
+    {const sc=td(null,"c-seg");if(r.companion)sc.dataset.l="Płatność gościa";sc.appendChild(seg);}if(compCell)compCell.appendChild(makeSeg(r,"compStatus"));
     td(zl(paidOf(r))).dataset.l="Wpłacono";td(zl(price()*persons(r)-paidOf(r))).dataset.l="Zostało";
     const act=td(null,"c-act");act.style.whiteSpace="nowrap";
     const e=document.createElement("button");e.className="icon";e.textContent="Edytuj";e.onclick=()=>startEdit(r);
@@ -669,6 +676,17 @@ function renderList(){
       else{x.dataset.sure="1";x.textContent="Na pewno?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Usuń";},3000);}};
     act.append(e,x);tb.appendChild(tr);
   });
+}
+function makeSeg(r,field){
+  const seg=document.createElement("div");seg.className="seg";const comp=field==="compStatus";const st=comp?compStatusOf(r):statusOf(r);
+  ["none","deposit","full"].forEach(s=>{const b=document.createElement("button");b.type="button";b.textContent=s==="none"?"Brak":STATUS_LBL[s];b.className=st===s?"on "+s:"";
+    b.onclick=async()=>{if(st===s)return;
+      const ok=await askConfirm(comp?r.companion+" (os. towarzysząca)":fullName(r),STATUS_LBL[st],STATUS_LBL[s]);if(!ok)return;
+      seg.querySelectorAll("button").forEach(x=>x.disabled=true);
+      const extra=!comp&&r.companion&&!r.compStatus?{compStatus:compStatusOf(r)}:{};
+      try{await db.doc("signups/"+r.id).set({...stripId(r),...extra,[field]:s,updatedAt:Date.now()});}catch(e){$("listMsg").textContent="Nie udało się zmienić płatności.";}
+      seg.querySelectorAll("button").forEach(x=>x.disabled=false);};seg.appendChild(b);});
+  return seg;
 }
 function stripId(r){const {id,...rest}=r;return rest;}
 let confirmResolve=null;
@@ -686,10 +704,10 @@ $("confirmBox").addEventListener("click",e=>{if(e.target.id==="confirmBox")close
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&confirmResolve)closeConfirm(false);});
 function render(){applyTheme();fillSchoolSelects();renderHeader();renderOverview();renderList();if(typeof renderCal==="function")renderCal();}
 
-function startEdit(r){editId=r.id;$("fFirst").value=r.first||"";$("fLast").value=r.last||"";{const cp=compParts(r);$("fCompFirst").value=cp.first;$("fCompLast").value=cp.last;$("fCompPhoneM").value=fmtPhone(r.compPhoneM);$("fCompPhoneO").value=fmtPhone(r.compPhoneO);}$("fPhoneM").value=phM(r);$("fPhoneO").value=fmtPhone(r.phoneO);$("fSchool").value=r.school||"";fillSel($("fClass"),classesOf(r.school),r.cls||"","– klasa –");setFormStatus(statusOf(r));
+function startEdit(r){editId=r.id;$("fFirst").value=r.first||"";$("fLast").value=r.last||"";{const cp=compParts(r);$("fCompFirst").value=cp.first;$("fCompLast").value=cp.last;$("fCompPhoneM").value=fmtPhone(r.compPhoneM);$("fCompPhoneO").value=fmtPhone(r.compPhoneO);}$("fPhoneM").value=phM(r);$("fPhoneO").value=fmtPhone(r.phoneO);$("fSchool").value=r.school||"";fillSel($("fClass"),classesOf(r.school),r.cls||"","– klasa –");setFormStatus(statusOf(r));setCompStatus(r.companion?compStatusOf(r):null);
   $("formTitle").textContent="Edytuj: "+fullName(r);$("btnAdd").textContent="Zapisz zmiany";$("btnCancel").classList.remove("hidden");$("formMsg").className="msg";
   $("form").scrollIntoView({behavior:"smooth",block:"center"});$("fFirst").focus();renderList();}
-function cancelEdit(){editId=null;["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus("none");$("formTitle").textContent="Dodaj osobę";$("btnAdd").textContent="Dodaj do listy";$("btnCancel").classList.add("hidden");renderList();}
+function cancelEdit(){editId=null;["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus(null);setCompStatus(null);$("formTitle").textContent="Dodaj osobę";$("btnAdd").textContent="Dodaj do listy";$("btnCancel").classList.add("hidden");renderList();}
 
 ["fPhoneM","fPhoneO","fCompPhoneM","fCompPhoneO"].forEach(id=>$(id).addEventListener("input",e=>{const el=e.target,pos=el.selectionStart||0;
   const sig=el.value.slice(0,pos).replace(/[^\d+]/g,"").length;const out=fmtPhone(el.value);if(out===el.value)return;el.value=out;
@@ -700,6 +718,7 @@ $("fltClass").addEventListener("change",e=>{classF=e.target.value;render();});
 $("impSchool").addEventListener("change",()=>{fillSel($("impClass"),classesOf($("impSchool").value),null,"– brak –");renderPreview();});
 $("impClass").addEventListener("change",()=>renderPreview());
 $("fStatus").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setFormStatus(b.dataset.s);});
+$("fCompStatus").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setCompStatus(b.dataset.s);});
 ["fCompFirst","fCompLast"].forEach(id=>$(id).addEventListener("input",updateAmount));
 $("btnCancel").addEventListener("click",cancelEdit);
 $("form").addEventListener("submit",async e=>{
@@ -710,15 +729,17 @@ $("form").addEventListener("submit",async e=>{
   if(!school||!cls){showMsg(msg,"Wybierz szkołę i klasę.",false);return;}
   if((compFirst||compLast)&&!(compFirst&&compLast)){showMsg(msg,"Podaj imię i nazwisko osoby towarzyszącej.",false);return;}
   if([phoneM,phoneO,compPhoneM,compPhoneO].some(x=>x&&x.replace(/\D/g,"").length<9)){showMsg(msg,"Numer telefonu wygląda na za krótki.",false);return;}
+  if(!formStatus){showMsg(msg,"Zaznacz płatność gościa: Brak, Zaliczka albo Całość.",false);return;}
+  if(companion&&!compFormStatus){showMsg(msg,"Zaznacz płatność osoby towarzyszącej: Brak, Zaliczka albo Całość.",false);return;}
   if(!first||!last){showMsg(msg,"Podaj imię i nazwisko.",false);return;}
   const existing=editId&&rows.find(r=>r.id===editId);
   if(limit()){const others=totalPersons()-(existing?persons(existing):0);if(others+(companion?2:1)>limit()){showMsg(msg,"Przekroczony limit "+limit()+" osób.",false);return;}}
   const id=existing?existing.id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   $("btnAdd").disabled=true;
   try{
-    await db.doc("signups/"+id).set({first,last,companion,compFirst:companion?compFirst:"",compLast:companion?compLast:"",compPhoneM:companion?compPhoneM:"",compPhoneO:companion?compPhoneO:"",school,cls,phoneM,phoneO,phone:"",status:formStatus,createdAt:existing?.createdAt||Date.now(),updatedAt:Date.now()});
+    await db.doc("signups/"+id).set({first,last,companion,compFirst:companion?compFirst:"",compLast:companion?compLast:"",compPhoneM:companion?compPhoneM:"",compPhoneO:companion?compPhoneO:"",school,cls,phoneM,phoneO,phone:"",status:formStatus,compStatus:companion?compFormStatus:"",createdAt:existing?.createdAt||Date.now(),updatedAt:Date.now()});
     showMsg(msg,existing?"Zapisano zmiany.":`Dodano: ${first} ${last}${companion?" + "+companion:""}.`,true);
-    if(existing)cancelEdit();else{["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus("none");$("fFirst").focus();}
+    if(existing)cancelEdit();else{["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus(null);setCompStatus(null);$("fFirst").focus();}
   }catch(err){showMsg(msg,"Nie udało się zapisać.",false);}
   finally{$("btnAdd").disabled=false;}
 });
@@ -741,9 +762,9 @@ $("evForm").addEventListener("submit",async e=>{
 });
 
 async function copy(txt,btn,label){try{await navigator.clipboard.writeText(txt);btn.textContent="Skopiowano ✔";}catch(e){btn.textContent="Nie udało się skopiować";}setTimeout(()=>btn.textContent=label,2000);}
-$("btnCopy").addEventListener("click",()=>copy((ev.title||"Impreza")+"\n"+sorted().map((r,i)=>`${i+1}. ${fullName(r)}${scLabel(r)?" ("+scLabel(r)+")":""}${phM(r)?" – matka: "+phM(r):""}${r.phoneO?" – ojciec: "+fmtPhone(r.phoneO):""}${r.companion?" + "+r.companion+(r.compPhoneM?" – matka: "+fmtPhone(r.compPhoneM):"")+(r.compPhoneO?" – ojciec: "+fmtPhone(r.compPhoneO):""):""} – ${STATUS_LBL[statusOf(r)]} (${zl(paidOf(r))} / ${zl(price()*persons(r))})`).join("\n"),$("btnCopy"),"Kopiuj listę"));
+$("btnCopy").addEventListener("click",()=>copy((ev.title||"Impreza")+"\n"+sorted().map((r,i)=>`${i+1}. ${fullName(r)}${scLabel(r)?" ("+scLabel(r)+")":""}${phM(r)?" – matka: "+phM(r):""}${r.phoneO?" – ojciec: "+fmtPhone(r.phoneO):""}${r.companion?" + "+r.companion+(r.compPhoneM?" – matka: "+fmtPhone(r.compPhoneM):"")+(r.compPhoneO?" – ojciec: "+fmtPhone(r.compPhoneO):""):""} – ${STATUS_LBL[statusOf(r)]}${r.companion?" / os. tow.: "+STATUS_LBL[compStatusOf(r)]:""} (${zl(paidOf(r))} / ${zl(price()*persons(r))})`).join("\n"),$("btnCopy"),"Kopiuj listę"));
 $("btnCsv").addEventListener("click",()=>{const esc=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
-  copy(["Lp;Imię;Nazwisko;Szkoła;Klasa;Tel. matka;Tel. ojciec;Os. tow. – imię;Os. tow. – nazwisko;Os. tow. – tel. matka;Os. tow. – tel. ojciec;Osób;Płatność;Wpłacono;Zostało"].concat(sorted().map((r,i)=>[i+1,r.first,r.last,r.school||"",r.cls||"",phM(r),fmtPhone(r.phoneO),r.companion?compParts(r).first:"",r.companion?compParts(r).last:"",fmtPhone(r.compPhoneM),fmtPhone(r.compPhoneO),persons(r),STATUS_LBL[statusOf(r)],paidOf(r),price()*persons(r)-paidOf(r)].map(esc).join(";"))).join("\n"),$("btnCsv"),"Kopiuj jako CSV (do Excela)");});
+  copy(["Lp;Imię;Nazwisko;Szkoła;Klasa;Tel. matka;Tel. ojciec;Os. tow. – imię;Os. tow. – nazwisko;Os. tow. – tel. matka;Os. tow. – tel. ojciec;Osób;Płatność;Płatność os. tow.;Wpłacono;Zostało"].concat(sorted().map((r,i)=>[i+1,r.first,r.last,r.school||"",r.cls||"",phM(r),fmtPhone(r.phoneO),r.companion?compParts(r).first:"",r.companion?compParts(r).last:"",fmtPhone(r.compPhoneM),fmtPhone(r.compPhoneO),persons(r),STATUS_LBL[statusOf(r)],r.companion?STATUS_LBL[compStatusOf(r)]:"",paidOf(r),price()*persons(r)-paidOf(r)].map(esc).join(";"))).join("\n"),$("btnCsv"),"Kopiuj jako CSV (do Excela)");});
 
 
 /* ---------- import ---------- */
@@ -868,7 +889,7 @@ $("btnImport").addEventListener("click",async()=>{
   let done=0,fail=0;const base=Date.now();
   for(const p of list){
     const id="g"+(base+done+fail).toString(36)+Math.random().toString(36).slice(2,7);
-    try{await db.doc("signups/"+id).set({first:p.first,last:p.last,school:p.fSchool||"",cls:p.fCls||"",companion:p.companion||"",phoneM:fmtPhone(p.phoneM),phoneO:fmtPhone(p.phoneO),status:p.final,createdAt:base+done+fail,updatedAt:Date.now()});done++;}
+    try{await db.doc("signups/"+id).set({first:p.first,last:p.last,school:p.fSchool||"",cls:p.fCls||"",companion:p.companion||"",phoneM:fmtPhone(p.phoneM),phoneO:fmtPhone(p.phoneO),status:p.final,compStatus:p.companion?p.final:"",createdAt:base+done+fail,updatedAt:Date.now()});done++;}
     catch(e){fail++;}
     b.textContent=`Dodawanie… ${done+fail}/${list.length}`;
   }
@@ -1168,7 +1189,7 @@ if(FIREBASE_CONFIG)$("loginLocal").classList.add("hidden");
 
 function askYesNo(title,text,yes){$("confirmTitle").textContent=title;$("confirmText").textContent=text;$("confirmYes").textContent=yes;$("confirmBox").classList.remove("hidden");$("confirmNo").focus();return new Promise(res=>{confirmResolve=res;});}
 $("btnBackup").addEventListener("click",()=>{
-  const data={app:"3/4",v:1,at:new Date().toISOString(),event:ev,signups:rows.map(r=>({...r,status:statusOf(r)})),tasks};
+  const data={app:"3/4",v:1,at:new Date().toISOString(),event:ev,signups:rows.map(r=>({...r,status:statusOf(r),compStatus:compStatusOf(r)||""})),tasks};
   const b=new Blob([JSON.stringify(data,null,1)],{type:"application/json"});const a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download="impreza-kopia-"+todayStr()+".json";document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);showMsg($("syncMsg"),"Pobrano kopię zapasową.",true);});
@@ -1198,7 +1219,7 @@ async function startApp(){
 }
 
 /* ---------- start ---------- */
-buildThemeUI();setFormStatus("none");fillSettings();applyTheme();
+buildThemeUI();setFormStatus(null);setCompStatus(null);fillSettings();applyTheme();
 startApp();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
