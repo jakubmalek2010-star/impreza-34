@@ -51,6 +51,12 @@
   .stat b{display:block;font-family:var(--head);font-size:26px}
   .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
   .stat b.frac{font-size:clamp(16px,4.2vw,22px);white-space:nowrap}
+  .compbox{margin-top:16px;padding:12px 14px 14px;border:1px dashed var(--line);border-radius:14px}
+  .sublbl{font-weight:600;font-size:14px}
+  .compbox label{margin-top:8px}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  @media(max-width:700px){.cgrid{grid-template-columns:1fr 1fr}}
+  .cph{display:block;font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
   .bar{height:8px;background:var(--field);border-radius:99px;overflow:hidden;margin-top:12px}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -272,7 +278,6 @@
         <div class="grid4">
           <div><label for="fFirst">Imię *</label><input id="fFirst" maxlength="40" required></div>
           <div><label for="fLast">Nazwisko *</label><input id="fLast" maxlength="40" required></div>
-          <div><label for="fComp">Osoba towarzysząca (opcjonalnie)</label><input id="fComp" maxlength="80" placeholder="Imię i nazwisko"></div>
           <div><label for="fSchool">Szkoła *</label><select id="fSchool" required></select></div>
           <div><label for="fClass">Klasa *</label><select id="fClass" required></select></div>
           <div><label for="fPhoneM">Tel. matka</label><input id="fPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
@@ -283,6 +288,15 @@
               <button type="button" data-s="deposit">Zaliczka</button>
               <button type="button" data-s="full">Całość</button>
             </div>
+          </div>
+        </div>
+        <div class="compbox">
+          <div class="sublbl">Osoba towarzysząca (opcjonalnie)</div>
+          <div class="cgrid">
+            <div><label for="fCompFirst">Imię</label><input id="fCompFirst" maxlength="40"></div>
+            <div><label for="fCompLast">Nazwisko</label><input id="fCompLast" maxlength="40"></div>
+            <div><label for="fCompPhoneM">Tel. matka</label><input id="fCompPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
+            <div><label for="fCompPhoneO">Tel. ojciec</label><input id="fCompPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
           </div>
         </div>
         <div class="btns">
@@ -516,6 +530,10 @@ function deposit(){const d=Number(ev.deposit);return Math.min(isNaN(d)?0:d,price
 function goal(){const g=Number(ev.goal);return isNaN(g)?0:Math.max(0,g);}
 function limit(){return Number(ev.limit)||0;}
 function persons(r){return r.companion?2:1;}
+function compName(f,l){return ((f||"")+" "+(l||"")).trim();}
+function compParts(r){if(r.compFirst||r.compLast)return{first:r.compFirst||"",last:r.compLast||""};const p=String(r.companion||"").trim().split(/\s+/);return{first:p.shift()||"",last:p.join(" ")};}
+function compPhones(r){const a=[];if(r.compPhoneM)a.push("M: "+fmtPhone(r.compPhoneM));if(r.compPhoneO)a.push("O: "+fmtPhone(r.compPhoneO));return a.join(" · ");}
+const COMP_IDS=["fCompFirst","fCompLast","fCompPhoneM","fCompPhoneO"];
 function statusOf(r){if(r.status)return r.status;const p=legacyPaid[r.id];if(p&&(p.full||p.paid))return"full";if(p&&p.deposit)return"deposit";return"none";}
 function paidOf(r){const s=statusOf(r),k=persons(r);return s==="full"?price()*k:s==="deposit"?deposit()*k:0;}
 function fmtPhone(v){v=String(v||"");if(!v.trim())return"";const plus=v.trim().startsWith("+");let d=v.replace(/\D/g,"");
@@ -611,7 +629,7 @@ function renderHeader(){
   $("bar").style.width=limit()?Math.min(100,tp/limit()*100)+"%":"0";
 }
 function setFormStatus(s){formStatus=s;document.querySelectorAll("#fStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
-function updateAmount(){const k=$("fComp").value.trim()?2:1;const paid=formStatus==="full"?price()*k:formStatus==="deposit"?deposit()*k:0;
+function updateAmount(){const k=compName($("fCompFirst").value,$("fCompLast").value)?2:1;const paid=formStatus==="full"?price()*k:formStatus==="deposit"?deposit()*k:0;
   $("amountTxt").textContent=`${k} ${k===2?"osoby":"osoba"} · ${zl(price()*k)} · wpłacono ${zl(paid)}`;}
 function renderList(){
   const tb=$("tbody");tb.innerHTML="";
@@ -620,7 +638,7 @@ function renderList(){
     if(filter!=="all"&&statusOf(r)!==filter)return false;
     if(schoolF&&r.school!==schoolF)return false;
     if(classF&&r.cls!==classF)return false;
-    if(q&&!(fullName(r)+" "+(r.companion||"")+" "+phM(r)+" "+(r.phoneO||"")+" "+scLabel(r)).toLowerCase().includes(q))return false;return true;});
+    if(q&&!(fullName(r)+" "+(r.companion||"")+" "+phM(r)+" "+(r.phoneO||"")+" "+(r.compPhoneM||"")+" "+(r.compPhoneO||"")+" "+scLabel(r)).toLowerCase().includes(q))return false;return true;});
   if(!list.length){tb.innerHTML='<tr><td colspan="10" class="empty c-empty">'+(rows.length?"Brak wyników.":"Lista jest pusta – dodaj pierwszą osobę powyżej.")+'</td></tr>';return;}
   let lastS=null,lastC=null,n=0;
   const grpStats=(f)=>{const g=list.filter(({r})=>f(r)).map(x=>x.r);const p=g.reduce((a,r)=>a+persons(r),0);const paid=g.reduce((a,r)=>a+paidOf(r),0);return `${p} os. · wpłacono ${zl(paid)}`;};
@@ -633,7 +651,7 @@ function renderList(){
     const i=n++;
     const tr=document.createElement("tr");if(r.id===editId)tr.className="editing";
     const td=(t,c)=>{const d=document.createElement("td");if(c)d.className=c;if(t!=null)d.textContent=t;tr.appendChild(d);return d;};
-    td(i+1,"num");td(fullName(r),"c-name");{const c=td(scLabel(r)||"—","c-sc");c.innerHTML="";const sp=document.createElement("span");sp.className="sc";sp.textContent=scLabel(r)?"🏫 "+scLabel(r):"—";c.appendChild(sp);}if(r.companion){const c=td(r.companion,"c-comp");c.dataset.l="Osoba towarzysząca";}else td("—","c-comp hide-m");const pm=td(phM(r)||"—","c-ph");pm.dataset.l="Tel. matka";pm.style.whiteSpace="nowrap";const po=td(fmtPhone(r.phoneO)||"—","c-ph");po.dataset.l="Tel. ojciec";po.style.whiteSpace="nowrap";
+    td(i+1,"num");td(fullName(r),"c-name");{const c=td(scLabel(r)||"—","c-sc");c.innerHTML="";const sp=document.createElement("span");sp.className="sc";sp.textContent=scLabel(r)?"🏫 "+scLabel(r):"—";c.appendChild(sp);}if(r.companion){const c=td(r.companion,"c-comp");c.dataset.l="Osoba towarzysząca";const cp=compPhones(r);if(cp){const sp=document.createElement("span");sp.className="cph";sp.textContent="📞 "+cp;c.appendChild(sp);}}else td("—","c-comp hide-m");const pm=td(phM(r)||"—","c-ph");pm.dataset.l="Tel. matka";pm.style.whiteSpace="nowrap";const po=td(fmtPhone(r.phoneO)||"—","c-ph");po.dataset.l="Tel. ojciec";po.style.whiteSpace="nowrap";
     const seg=document.createElement("div");seg.className="seg";const st=statusOf(r);
     ["none","deposit","full"].forEach(s=>{const b=document.createElement("button");b.type="button";b.textContent=s==="none"?"Brak":STATUS_LBL[s];b.className=st===s?"on "+s:"";
       b.onclick=async()=>{if(st===s)return;
@@ -667,12 +685,12 @@ $("confirmBox").addEventListener("click",e=>{if(e.target.id==="confirmBox")close
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&confirmResolve)closeConfirm(false);});
 function render(){applyTheme();fillSchoolSelects();renderHeader();renderOverview();renderList();if(typeof renderCal==="function")renderCal();}
 
-function startEdit(r){editId=r.id;$("fFirst").value=r.first||"";$("fLast").value=r.last||"";$("fComp").value=r.companion||"";$("fPhoneM").value=phM(r);$("fPhoneO").value=fmtPhone(r.phoneO);$("fSchool").value=r.school||"";fillSel($("fClass"),classesOf(r.school),r.cls||"","– klasa –");setFormStatus(statusOf(r));
+function startEdit(r){editId=r.id;$("fFirst").value=r.first||"";$("fLast").value=r.last||"";{const cp=compParts(r);$("fCompFirst").value=cp.first;$("fCompLast").value=cp.last;$("fCompPhoneM").value=fmtPhone(r.compPhoneM);$("fCompPhoneO").value=fmtPhone(r.compPhoneO);}$("fPhoneM").value=phM(r);$("fPhoneO").value=fmtPhone(r.phoneO);$("fSchool").value=r.school||"";fillSel($("fClass"),classesOf(r.school),r.cls||"","– klasa –");setFormStatus(statusOf(r));
   $("formTitle").textContent="Edytuj: "+fullName(r);$("btnAdd").textContent="Zapisz zmiany";$("btnCancel").classList.remove("hidden");$("formMsg").className="msg";
   $("form").scrollIntoView({behavior:"smooth",block:"center"});$("fFirst").focus();renderList();}
-function cancelEdit(){editId=null;["fFirst","fLast","fComp","fPhoneM","fPhoneO"].forEach(id=>$(id).value="");setFormStatus("none");$("formTitle").textContent="Dodaj osobę";$("btnAdd").textContent="Dodaj do listy";$("btnCancel").classList.add("hidden");renderList();}
+function cancelEdit(){editId=null;["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus("none");$("formTitle").textContent="Dodaj osobę";$("btnAdd").textContent="Dodaj do listy";$("btnCancel").classList.add("hidden");renderList();}
 
-["fPhoneM","fPhoneO"].forEach(id=>$(id).addEventListener("input",e=>{const el=e.target,pos=el.selectionStart||0;
+["fPhoneM","fPhoneO","fCompPhoneM","fCompPhoneO"].forEach(id=>$(id).addEventListener("input",e=>{const el=e.target,pos=el.selectionStart||0;
   const sig=el.value.slice(0,pos).replace(/[^\d+]/g,"").length;const out=fmtPhone(el.value);if(out===el.value)return;el.value=out;
   let n=0,i=0;for(;i<out.length&&n<sig;i++){if(/[\d+]/.test(out[i]))n++;}try{el.setSelectionRange(i,i);}catch(_){}}));
 $("fSchool").addEventListener("change",()=>fillSel($("fClass"),classesOf($("fSchool").value),null,"– klasa –"));
@@ -681,24 +699,25 @@ $("fltClass").addEventListener("change",e=>{classF=e.target.value;render();});
 $("impSchool").addEventListener("change",()=>{fillSel($("impClass"),classesOf($("impSchool").value),null,"– brak –");renderPreview();});
 $("impClass").addEventListener("change",()=>renderPreview());
 $("fStatus").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setFormStatus(b.dataset.s);});
-$("fComp").addEventListener("input",updateAmount);
+["fCompFirst","fCompLast"].forEach(id=>$(id).addEventListener("input",updateAmount));
 $("btnCancel").addEventListener("click",cancelEdit);
 $("form").addEventListener("submit",async e=>{
   e.preventDefault();const msg=$("formMsg");
   if(!db){showMsg(msg,"Brak połączenia.",false);return;}
-  const first=$("fFirst").value.trim(),last=$("fLast").value.trim(),companion=$("fComp").value.trim(),phoneM=fmtPhone($("fPhoneM").value),phoneO=fmtPhone($("fPhoneO").value);
+  const first=$("fFirst").value.trim(),last=$("fLast").value.trim(),compFirst=$("fCompFirst").value.trim(),compLast=$("fCompLast").value.trim(),companion=compName(compFirst,compLast),compPhoneM=fmtPhone($("fCompPhoneM").value),compPhoneO=fmtPhone($("fCompPhoneO").value),phoneM=fmtPhone($("fPhoneM").value),phoneO=fmtPhone($("fPhoneO").value);
   const school=$("fSchool").value,cls=$("fClass").value;
   if(!school||!cls){showMsg(msg,"Wybierz szkołę i klasę.",false);return;}
-  if([phoneM,phoneO].some(x=>x&&x.replace(/\D/g,"").length<9)){showMsg(msg,"Numer telefonu wygląda na za krótki.",false);return;}
+  if((compFirst||compLast)&&!(compFirst&&compLast)){showMsg(msg,"Podaj imię i nazwisko osoby towarzyszącej.",false);return;}
+  if([phoneM,phoneO,compPhoneM,compPhoneO].some(x=>x&&x.replace(/\D/g,"").length<9)){showMsg(msg,"Numer telefonu wygląda na za krótki.",false);return;}
   if(!first||!last){showMsg(msg,"Podaj imię i nazwisko.",false);return;}
   const existing=editId&&rows.find(r=>r.id===editId);
   if(limit()){const others=totalPersons()-(existing?persons(existing):0);if(others+(companion?2:1)>limit()){showMsg(msg,"Przekroczony limit "+limit()+" osób.",false);return;}}
   const id=existing?existing.id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   $("btnAdd").disabled=true;
   try{
-    await db.doc("signups/"+id).set({first,last,companion,school,cls,phoneM,phoneO,phone:"",status:formStatus,createdAt:existing?.createdAt||Date.now(),updatedAt:Date.now()});
+    await db.doc("signups/"+id).set({first,last,companion,compFirst:companion?compFirst:"",compLast:companion?compLast:"",compPhoneM:companion?compPhoneM:"",compPhoneO:companion?compPhoneO:"",school,cls,phoneM,phoneO,phone:"",status:formStatus,createdAt:existing?.createdAt||Date.now(),updatedAt:Date.now()});
     showMsg(msg,existing?"Zapisano zmiany.":`Dodano: ${first} ${last}${companion?" + "+companion:""}.`,true);
-    if(existing)cancelEdit();else{["fFirst","fLast","fComp","fPhoneM","fPhoneO"].forEach(id=>$(id).value="");setFormStatus("none");$("fFirst").focus();}
+    if(existing)cancelEdit();else{["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus("none");$("fFirst").focus();}
   }catch(err){showMsg(msg,"Nie udało się zapisać.",false);}
   finally{$("btnAdd").disabled=false;}
 });
@@ -721,9 +740,9 @@ $("evForm").addEventListener("submit",async e=>{
 });
 
 async function copy(txt,btn,label){try{await navigator.clipboard.writeText(txt);btn.textContent="Skopiowano ✔";}catch(e){btn.textContent="Nie udało się skopiować";}setTimeout(()=>btn.textContent=label,2000);}
-$("btnCopy").addEventListener("click",()=>copy((ev.title||"Impreza")+"\n"+sorted().map((r,i)=>`${i+1}. ${fullName(r)}${scLabel(r)?" ("+scLabel(r)+")":""}${r.companion?" + "+r.companion:""}${phM(r)?" – matka: "+phM(r):""}${r.phoneO?" – ojciec: "+fmtPhone(r.phoneO):""} – ${STATUS_LBL[statusOf(r)]} (${zl(paidOf(r))} / ${zl(price()*persons(r))})`).join("\n"),$("btnCopy"),"Kopiuj listę"));
+$("btnCopy").addEventListener("click",()=>copy((ev.title||"Impreza")+"\n"+sorted().map((r,i)=>`${i+1}. ${fullName(r)}${scLabel(r)?" ("+scLabel(r)+")":""}${phM(r)?" – matka: "+phM(r):""}${r.phoneO?" – ojciec: "+fmtPhone(r.phoneO):""}${r.companion?" + "+r.companion+(r.compPhoneM?" – matka: "+fmtPhone(r.compPhoneM):"")+(r.compPhoneO?" – ojciec: "+fmtPhone(r.compPhoneO):""):""} – ${STATUS_LBL[statusOf(r)]} (${zl(paidOf(r))} / ${zl(price()*persons(r))})`).join("\n"),$("btnCopy"),"Kopiuj listę"));
 $("btnCsv").addEventListener("click",()=>{const esc=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
-  copy(["Lp;Imię;Nazwisko;Szkoła;Klasa;Osoba towarzysząca;Tel. matka;Tel. ojciec;Osób;Płatność;Wpłacono;Zostało"].concat(sorted().map((r,i)=>[i+1,r.first,r.last,r.school||"",r.cls||"",r.companion||"",phM(r),fmtPhone(r.phoneO),persons(r),STATUS_LBL[statusOf(r)],paidOf(r),price()*persons(r)-paidOf(r)].map(esc).join(";"))).join("\n"),$("btnCsv"),"Kopiuj jako CSV (do Excela)");});
+  copy(["Lp;Imię;Nazwisko;Szkoła;Klasa;Tel. matka;Tel. ojciec;Os. tow. – imię;Os. tow. – nazwisko;Os. tow. – tel. matka;Os. tow. – tel. ojciec;Osób;Płatność;Wpłacono;Zostało"].concat(sorted().map((r,i)=>[i+1,r.first,r.last,r.school||"",r.cls||"",phM(r),fmtPhone(r.phoneO),r.companion?compParts(r).first:"",r.companion?compParts(r).last:"",fmtPhone(r.compPhoneM),fmtPhone(r.compPhoneO),persons(r),STATUS_LBL[statusOf(r)],paidOf(r),price()*persons(r)-paidOf(r)].map(esc).join(";"))).join("\n"),$("btnCsv"),"Kopiuj jako CSV (do Excela)");});
 
 
 /* ---------- import ---------- */
