@@ -294,8 +294,8 @@
           <div><label for="fLast">Nazwisko *</label><input id="fLast" maxlength="40" required></div>
           <div><label for="fSchool">Szkoła *</label><select id="fSchool" required></select></div>
           <div><label for="fClass">Klasa *</label><select id="fClass" required></select></div>
-          <div><label for="fPhoneM">Tel. matka</label><input id="fPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
-          <div><label for="fPhoneO">Tel. ojciec</label><input id="fPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
+          <div><label for="fPhoneM">Tel. matka</label><input id="fPhoneM" type="tel" maxlength="40" placeholder="+48 600 123 456"></div>
+          <div><label for="fPhoneO">Tel. ojciec</label><input id="fPhoneO" type="tel" maxlength="40" placeholder="+48 600 123 456"></div>
         </div>
         <div class="paybox"><label>Płatność gościa *</label>
           <div class="seg" id="fStatus">
@@ -309,8 +309,8 @@
           <div class="cgrid">
             <div><label for="fCompFirst">Imię</label><input id="fCompFirst" maxlength="40"></div>
             <div><label for="fCompLast">Nazwisko</label><input id="fCompLast" maxlength="40"></div>
-            <div><label for="fCompPhoneM">Tel. matka</label><input id="fCompPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
-            <div><label for="fCompPhoneO">Tel. ojciec</label><input id="fCompPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
+            <div><label for="fCompPhoneM">Tel. matka</label><input id="fCompPhoneM" type="tel" maxlength="40" placeholder="+48 600 123 456"></div>
+            <div><label for="fCompPhoneO">Tel. ojciec</label><input id="fCompPhoneO" type="tel" maxlength="40" placeholder="+48 600 123 456"></div>
           </div>
           <div class="paybox"><label>Płatność osoby towarzyszącej *</label>
             <div class="seg" id="fCompStatus">
@@ -559,7 +559,8 @@ function statusOf(r){if(r.status)return r.status;const p=legacyPaid[r.id];if(p&&
 function compStatusOf(r){return r.companion?(r.compStatus||statusOf(r)):null;}
 function payFor(s){return s==="full"?price():s==="deposit"?deposit():0;}
 function paidOf(r){return payFor(statusOf(r))+(r.companion?payFor(compStatusOf(r)):0);}
-function fmtPhone(v){v=String(v||"");if(!v.trim())return"";const plus=v.trim().startsWith("+");let d=v.replace(/\D/g,"");
+function fmtPhone(v){const out=groupPhone(v);if(!out||out.startsWith("+"))return out;const d=out.replace(/\D/g,"");if(d.length===9)return"+48 "+out;if(d.length===11&&d.startsWith("48"))return"+48 "+groupPhone(d.slice(2));return out;}
+function groupPhone(v){v=String(v||"");if(!v.trim())return"";const plus=v.trim().startsWith("+");let d=v.replace(/\D/g,"");
   let pre="";if(plus){if(d.startsWith("48")&&d.length>2){pre="+48 ";d=d.slice(2);}else{pre="+";}}
   return (pre+(d.match(/.{1,3}/g)||[]).join(" ")).trim();}
 function phM(r){return fmtPhone(r.phoneM||r.phone||"");}
@@ -729,8 +730,9 @@ function startEdit(r){editId=r.id;$("fFirst").value=r.first||"";$("fLast").value
   $("form").scrollIntoView({behavior:"smooth",block:"center"});$("fFirst").focus();renderList();}
 function cancelEdit(){editId=null;["fFirst","fLast","fPhoneM","fPhoneO",...COMP_IDS].forEach(id=>$(id).value="");setFormStatus(null);setCompStatus(null);$("formTitle").textContent="Dodaj osobę";$("btnAdd").textContent="Dodaj do listy";$("btnCancel").classList.add("hidden");renderList();}
 
+["fPhoneM","fPhoneO","fCompPhoneM","fCompPhoneO"].forEach(id=>$(id).addEventListener("blur",e=>{e.target.value=fmtPhone(e.target.value);}));
 ["fPhoneM","fPhoneO","fCompPhoneM","fCompPhoneO"].forEach(id=>$(id).addEventListener("input",e=>{const el=e.target,pos=el.selectionStart||0;
-  const sig=el.value.slice(0,pos).replace(/[^\d+]/g,"").length;const out=fmtPhone(el.value);if(out===el.value)return;el.value=out;
+  const sig=el.value.slice(0,pos).replace(/[^\d+]/g,"").length;const out=groupPhone(el.value);if(out===el.value)return;el.value=out;
   let n=0,i=0;for(;i<out.length&&n<sig;i++){if(/[\d+]/.test(out[i]))n++;}try{el.setSelectionRange(i,i);}catch(_){}}));
 $("fSchool").addEventListener("change",()=>fillSel($("fClass"),classesOf($("fSchool").value),null,"– klasa –"));
 $("fltSchool").addEventListener("change",e=>{schoolF=e.target.value;classF="";fillSchoolSelects();render();});
