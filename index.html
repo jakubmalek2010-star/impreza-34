@@ -48,11 +48,12 @@
   .seg button.on.none{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
   .seg button.on.deposit{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
   .seg button.on.full{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:20px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
   .stat b{display:block;font-family:var(--head);font-size:26px}
   .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-  .stat b.frac{font-size:clamp(16px,4.2vw,22px);white-space:nowrap}
+  .stat b{white-space:nowrap}
+  .stat b .of{display:block;font-style:normal;font-family:Inter,sans-serif;font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
   .compbox{margin-top:16px;padding:12px 14px 14px;border:1px dashed var(--line);border-radius:14px}
   .sublbl{font-weight:600;font-size:14px}
   .paybox{margin-top:4px}
@@ -295,6 +296,7 @@
     <div class="stat"><b id="sFull">0</b><span>Zapłacone całość</span></div>
     <div class="stat"><b id="sCash">0 zł</b><span>Wpłacono</span></div>
     <div class="stat"><b id="sDue">0 zł</b><span>Do zebrania</span></div>
+    <div class="stat"><b id="sDepDue">0 zł</b><span>Zaliczki do zebrania</span></div>
   </div>
   <div class="bar"><i id="bar"></i></div>
 
@@ -657,6 +659,7 @@ function buildThemeUI(){
 }
 
 /* ---------- widok ---------- */
+function setFrac(el,a,b){el.textContent=zl(a);const o=document.createElement("i");o.className="of";o.textContent="/ "+zl(b);el.appendChild(o);}
 function renderHeader(){
   $("title").textContent=ev.title||"Impreza";
   document.title=(ev.title||"Impreza")+" – system organizatorów";
@@ -670,7 +673,9 @@ function renderHeader(){
   const tp=totalPersons();
   $("sPersons").textContent=tp;$("sPersonsLbl").textContent=limit()?"Osób / "+limit():"Osób";
   $("sRes").textContent=all.length;$("sDep").textContent=dep;$("sFull").textContent=full;
-  $("sCash").textContent=zl(cash);$("sDue").textContent=goal()?(Number(cash)||0).toLocaleString("pl-PL")+" / "+zl(goal()):zl(expected-cash);$("sDue").classList.toggle("frac",!!goal());
+  $("sCash").textContent=zl(cash);if(goal())setFrac($("sDue"),cash,goal());else $("sDue").textContent=zl(expected-cash);
+  {let paidDep=0;all.forEach(r=>{[statusOf(r),compStatusOf(r)].forEach(x=>{if(x==="full"||x==="deposit")paidDep+=deposit();});});
+   const depGoal=deposit()*(limit()||tp);setFrac($("sDepDue"),paidDep,depGoal);}
   $("bar").style.width=limit()?Math.min(100,tp/limit()*100)+"%":"0";
 }
 function setFormStatus(s){formStatus=s;document.querySelectorAll("#fStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
