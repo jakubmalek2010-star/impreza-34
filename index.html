@@ -62,7 +62,7 @@
   .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
   @media(max-width:700px){.cgrid{grid-template-columns:1fr 1fr}}
   td.c-name,td.c-sc,td.c-ph,td.c-money,td.c-act{white-space:nowrap}
-  @media(min-width:701px){tr.comprow .tag{display:block;width:max-content;margin:3px 0 0 18px}}
+  @media(min-width:701px){tr.comprow .tag{display:block;width:max-content;margin:3px 0 0}}
   td.c-sc{color:var(--muted);font-size:13px}
   tr.has-comp td{border-bottom:0}
   tr.comprow td{padding-top:2px}
@@ -165,7 +165,8 @@
     .tw tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
     .tw tr.editing{border-color:var(--accent2)}
     .tw td{border:0;padding:0;font-size:14px}
-    .tw td.num{display:none}
+    .tw td.num{display:block;grid-column:1/-1;font-size:12px;color:var(--muted);margin-bottom:-6px;width:auto}
+    .tw td.num::before{content:"Nr "}
     .tw td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
     .tw td.c-name{grid-column:1/-1;font-weight:700;font-size:16px}
     .tw td.c-comp,.tw td.c-seg,.tw td.c-act{grid-column:1/-1}
@@ -689,7 +690,7 @@ function renderList(){
       else{x.dataset.sure="1";x.textContent="Na pewno?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Usuń";},3000);}};
     act.append(e,x);
     if(hasC){const cr=mk("comprow");const pc=payFor(compStatusOf(r));
-      td(cr,"","num");const nm=td(cr,"↳ "+r.companion,"c-name");const tg=document.createElement("small");tg.className="tag";tg.textContent="os. towarzysząca";nm.appendChild(tg);
+      const ci=n++;td(cr,ci+1,"num");const nm=td(cr,r.companion,"c-name");const tg=document.createElement("small");tg.className="tag";tg.textContent="os. towarzysząca";nm.appendChild(tg);
       td(cr,"","c-sc hide-m");
       td(cr,fmtPhone(r.compPhoneM)||"—","c-ph","Tel. matka");td(cr,fmtPhone(r.compPhoneO)||"—","c-ph","Tel. ojciec");
       td(cr,null,"c-seg","Płatność os. towarzyszącej").appendChild(makeSeg(r,"compStatus"));
