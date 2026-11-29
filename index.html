@@ -50,6 +50,7 @@
   .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
   .stat b{display:block;font-family:var(--head);font-size:26px}
   .stat span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+  .stat b.frac{font-size:clamp(16px,4.2vw,22px);white-space:nowrap}
   .bar{height:8px;background:var(--field);border-radius:99px;overflow:hidden;margin-top:12px}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s}
   .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -606,7 +607,7 @@ function renderHeader(){
   const tp=totalPersons();
   $("sPersons").textContent=tp;$("sPersonsLbl").textContent=limit()?"Osób / "+limit():"Osób";
   $("sRes").textContent=all.length;$("sDep").textContent=dep;$("sFull").textContent=full;
-  $("sCash").textContent=zl(cash);$("sDue").textContent=zl(goal()?Math.max(0,goal()-cash):expected-cash);
+  $("sCash").textContent=zl(cash);$("sDue").textContent=goal()?(Number(cash)||0).toLocaleString("pl-PL")+" / "+zl(goal()):zl(expected-cash);$("sDue").classList.toggle("frac",!!goal());
   $("bar").style.width=limit()?Math.min(100,tp/limit()*100)+"%":"0";
 }
 function setFormStatus(s){formStatus=s;document.querySelectorAll("#fStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
