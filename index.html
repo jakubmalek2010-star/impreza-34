@@ -35,9 +35,9 @@
   .grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-  @media(min-width:761px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid4>div:last-child{grid-column:span 2}}
+  @media(min-width:761px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media(max-width:760px){.grid4,.row,.row3{grid-template-columns:1fr}}
-  @media(max-width:760px){.grid4{grid-template-columns:1fr 1fr}.grid4>div:last-child{grid-column:1/-1}}
+  @media(max-width:760px){.grid4{grid-template-columns:1fr 1fr}}
   .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
   button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:11px 18px;cursor:pointer}
   .primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
@@ -55,6 +55,7 @@
   .stat b.frac{font-size:clamp(16px,4.2vw,22px);white-space:nowrap}
   .compbox{margin-top:16px;padding:12px 14px 14px;border:1px dashed var(--line);border-radius:14px}
   .sublbl{font-weight:600;font-size:14px}
+  .paybox{margin-top:4px}
   .compbox label{margin-top:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
   @media(max-width:700px){.cgrid{grid-template-columns:1fr 1fr}}
@@ -143,7 +144,6 @@
     .card{padding:16px;border-radius:16px;margin-top:14px}
     input,select,textarea{font-size:16px;padding:13px 12px}
     .grid4{grid-template-columns:1fr 1fr}
-    .grid4>div:last-child{grid-column:1/-1}
     .seg{display:flex;width:100%}.seg button{flex:1;padding:10px 6px}
     .btns>.primary,#btnImport{flex:1 1 100%;padding:14px}
     .toolbar input{max-width:none;flex:1 1 100%}
@@ -283,13 +283,6 @@
           <div><label for="fClass">Klasa *</label><select id="fClass" required></select></div>
           <div><label for="fPhoneM">Tel. matka</label><input id="fPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
           <div><label for="fPhoneO">Tel. ojciec</label><input id="fPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
-          <div><label>Płatność</label>
-            <div class="seg" id="fStatus">
-              <button type="button" data-s="none">Brak</button>
-              <button type="button" data-s="deposit">Zaliczka</button>
-              <button type="button" data-s="full">Całość</button>
-            </div>
-          </div>
         </div>
         <div class="compbox">
           <div class="sublbl">Osoba towarzysząca (opcjonalnie)</div>
@@ -298,6 +291,13 @@
             <div><label for="fCompLast">Nazwisko</label><input id="fCompLast" maxlength="40"></div>
             <div><label for="fCompPhoneM">Tel. matka</label><input id="fCompPhoneM" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
             <div><label for="fCompPhoneO">Tel. ojciec</label><input id="fCompPhoneO" type="tel" maxlength="40" placeholder="np. 600 123 456"></div>
+          </div>
+        </div>
+        <div class="paybox"><label>Płatność</label>
+          <div class="seg" id="fStatus">
+            <button type="button" data-s="none">Brak</button>
+            <button type="button" data-s="deposit">Zaliczka</button>
+            <button type="button" data-s="full">Całość</button>
           </div>
         </div>
         <div class="btns">
