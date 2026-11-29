@@ -65,6 +65,9 @@
   @media(min-width:701px){tr.comprow .tag{display:block;width:max-content;margin:3px 0 0}}
   td.c-sc{color:var(--muted);font-size:13px}
   tr.has-comp td{border-bottom:0}
+  .phb{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 8px;font-variant-numeric:tabular-nums}
+  tr.sumrow td{font-weight:700}
+  tr.sumrow td.sumlbl{text-align:right;color:var(--muted);font-weight:600}
   @media(min-width:701px){
     .tw table{border-collapse:separate;border-spacing:0}
     tr.ent td{background:var(--field);border-bottom:0}
@@ -75,6 +78,7 @@
     tr.ent-top td:first-child{border-top-left-radius:12px}tr.ent-top td:last-child{border-top-right-radius:12px}
     tr.ent-bot td:first-child{border-bottom-left-radius:12px}tr.ent-bot td:last-child{border-bottom-right-radius:12px}
     tr.comprow td{border-top:1px dashed var(--line)}
+    tr.sumrow td{border-top:1px solid var(--line);background:color-mix(in srgb,var(--text) 4%,var(--field))}
     tr.ent.editing td{background:color-mix(in srgb,var(--accent2) 12%,var(--field))}
     tr.gap td{height:8px;padding:0;border:0;background:none}
   }
@@ -194,6 +198,9 @@
     .prev{max-height:none}
     .tw td.hide-m{display:none}
     .tw tr.gap{display:none}
+    .tw tr.comprow{border-radius:0;border-bottom:0;margin-bottom:0}
+    .tw tr.sumrow{border-top:1px solid var(--line);border-radius:0 0 14px 14px;background:color-mix(in srgb,var(--text) 4%,var(--field))}
+    .tw tr.sumrow td.sumlbl{text-align:left;font-size:14px}
     .tw tr.has-comp{margin-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}
     .tw tr.comprow{border-top:1px dashed var(--line);border-radius:0 0 14px 14px}
     .tw tr.comprow td.c-name{font-size:15px}
@@ -692,10 +699,11 @@ function renderList(){
     const hasC=!!r.companion;
     const mk=cls=>{const tr=document.createElement("tr");tr.className=(cls+(r.id===editId?" editing":"")).trim();tb.appendChild(tr);return tr;};
     const td=(row,t,c,l)=>{const d=document.createElement("td");if(c)d.className=c;if(t!=null)d.textContent=t;if(l)d.dataset.l=l;row.appendChild(d);return d;};
+    const ph=(row,v,l)=>{const d=td(row,v?null:"—","c-ph",l);if(v){const b=document.createElement("span");b.className="phb";b.textContent=v;d.appendChild(b);}return d;};
     const tr=mk("ent ent-top"+(hasC?" has-comp":" ent-bot"));
     td(tr,i+1,"num");td(tr,fullName(r),"c-name");
     td(tr,r.school?"🏫 "+r.school+(r.cls?" · klasa: "+r.cls:""):"—","c-sc");
-    td(tr,phM(r)||"—","c-ph","Tel. matka");td(tr,fmtPhone(r.phoneO)||"—","c-ph","Tel. ojciec");
+    ph(tr,phM(r),"Tel. matka");ph(tr,fmtPhone(r.phoneO),"Tel. ojciec");
     td(tr,null,"c-seg",hasC?"Płatność gościa":"Płatność").appendChild(makeSeg(r,"status"));
     const pg=payFor(statusOf(r));td(tr,zl(pg),"c-money","Wpłacono");td(tr,zl(price()-pg),"c-money","Zostało");
     const act=td(tr,null,"c-act");
@@ -704,12 +712,14 @@ function renderList(){
     x.onclick=async()=>{if(x.dataset.sure){try{await db.doc("signups/"+r.id).delete();if(editId===r.id)cancelEdit();}catch(err){$("listMsg").textContent="Nie udało się usunąć.";}}
       else{x.dataset.sure="1";x.textContent="Na pewno?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Usuń";},3000);}};
     act.append(e,x);
-    if(hasC){const cr=mk("ent comprow ent-bot");const pc=payFor(compStatusOf(r));
+    if(hasC){const cr=mk("ent comprow");const pc=payFor(compStatusOf(r));
       const ci=n++;td(cr,ci+1,"num");const nm=td(cr,r.companion,"c-name");const tg=document.createElement("small");tg.className="tag";tg.textContent="os. towarzysząca";nm.appendChild(tg);
       td(cr,"","c-sc hide-m");
-      td(cr,fmtPhone(r.compPhoneM)||"—","c-ph","Tel. matka");td(cr,fmtPhone(r.compPhoneO)||"—","c-ph","Tel. ojciec");
+      ph(cr,fmtPhone(r.compPhoneM),"Tel. matka");ph(cr,fmtPhone(r.compPhoneO),"Tel. ojciec");
       td(cr,null,"c-seg","Płatność os. towarzyszącej").appendChild(makeSeg(r,"compStatus"));
-      td(cr,zl(pc),"c-money","Wpłacono");td(cr,zl(price()-pc),"c-money","Zostało");td(cr,"","c-act hide-m");}
+      td(cr,zl(pc),"c-money","Wpłacono");td(cr,zl(price()-pc),"c-money","Zostało");td(cr,"","c-act hide-m");
+      const sr=mk("ent sumrow ent-bot");td(sr,"","num hide-m");const sl=td(sr,"Razem za 2 osoby","c-name sumlbl");sl.colSpan=5;
+      td(sr,zl(pg+pc),"c-money","Wpłacono razem");td(sr,zl(price()*2-pg-pc),"c-money","Zostało razem");td(sr,"","c-act hide-m");}
     {const gp=document.createElement("tr");gp.className="gap";const gd=document.createElement("td");gd.colSpan=9;gp.appendChild(gd);tb.appendChild(gp);}
   });
 }
