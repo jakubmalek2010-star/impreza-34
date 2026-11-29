@@ -688,13 +688,13 @@ function renderList(){
     if(q&&!(fullName(r)+" "+(r.companion||"")+" "+phM(r)+" "+(r.phoneO||"")+" "+(r.compPhoneM||"")+" "+(r.compPhoneO||"")+" "+scLabel(r)).toLowerCase().includes(q))return false;return true;});
   if(!list.length){tb.innerHTML='<tr><td colspan="9" class="empty c-empty">'+(rows.length?"Brak wyników.":"Lista jest pusta – dodaj pierwszą osobę powyżej.")+'</td></tr>';return;}
   let lastS=null,lastC=null,n=0;
-  const grpStats=(f)=>{const g=list.filter(({r})=>f(r)).map(x=>x.r);const p=g.reduce((a,r)=>a+persons(r),0);const paid=g.reduce((a,r)=>a+paidOf(r),0);return `${p} os. · wpłacono ${zl(paid)}`;};
+  const grpStats=(f)=>{const g=list.filter(({r})=>f(r)).map(x=>x.r);const p=g.reduce((a,r)=>a+persons(r),0);const paid=g.reduce((a,r)=>a+paidOf(r),0);return `${p} os.`;};
   list.forEach(({r})=>{
     const sName=r.school&&schoolIdx(r.school)!==999?r.school:"Bez szkoły",cName=r.cls||"";
-    if(sName!==lastS){lastS=sName;lastC=null;const g=document.createElement("tr");g.className="grp school";const t=document.createElement("td");t.colSpan=9;t.textContent=sName;
-      const sm=document.createElement("small");sm.textContent=grpStats(x=>(x.school&&schoolIdx(x.school)!==999?x.school:"Bez szkoły")===sName);t.appendChild(sm);g.appendChild(t);tb.appendChild(g);}
-    if(sName!=="Bez szkoły"&&cName!==lastC){lastC=cName;n=0;const g=document.createElement("tr");g.className="grp";const t=document.createElement("td");t.colSpan=9;t.textContent="Klasa "+(cName||"?");
-      const sm=document.createElement("small");sm.textContent=grpStats(x=>x.school===sName&&(x.cls||"")===cName);t.appendChild(sm);g.appendChild(t);tb.appendChild(g);}
+    const key=sName+"|"+(sName==="Bez szkoły"?"":cName);
+    if(key!==lastS){lastS=key;n=0;const g=document.createElement("tr");g.className="grp school";const t=document.createElement("td");t.colSpan=9;
+      t.textContent=sName==="Bez szkoły"?sName:sName+" · klasa: "+(cName||"?");
+      const sm=document.createElement("small");sm.textContent=grpStats(x=>(x.school&&schoolIdx(x.school)!==999?x.school:"Bez szkoły")+"|"+(sName==="Bez szkoły"?"":(x.cls||""))===key);t.appendChild(sm);g.appendChild(t);tb.appendChild(g);}
     const i=n++;
     const hasC=!!r.companion;
     const mk=cls=>{const tr=document.createElement("tr");tr.className=(cls+(r.id===editId?" editing":"")).trim();tb.appendChild(tr);return tr;};

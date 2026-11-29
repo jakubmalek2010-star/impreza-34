@@ -1,5 +1,5 @@
 // Pamięć aplikacji na telefonie – dzięki temu otwiera się bez internetu.
-const V = "app34-v13";
+const V = "app34-v14";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 const CDN = /^(www\.gstatic\.com|fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)$/;
 
