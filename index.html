@@ -61,6 +61,13 @@
   .compbox label{margin-top:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
   @media(max-width:700px){.cgrid{grid-template-columns:1fr 1fr}}
+  td.c-name,td.c-sc,td.c-ph,td.c-money,td.c-act{white-space:nowrap}
+  @media(min-width:701px){tr.comprow .tag{display:block;width:max-content;margin:3px 0 0 18px}}
+  td.c-sc{color:var(--muted);font-size:13px}
+  tr.has-comp td{border-bottom:0}
+  tr.comprow td{padding-top:2px}
+  tr.comprow td.c-name{font-weight:500}
+  .tag{display:inline-block;margin-left:8px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:1px}
   .cph{display:block;font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
   .bar{height:8px;background:var(--field);border-radius:99px;overflow:hidden;margin-top:12px}
   .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s}
@@ -172,6 +179,9 @@
     .tw tr:has(.c-empty){background:none;border:0}
     .prev{max-height:none}
     .tw td.hide-m{display:none}
+    .tw tr.has-comp{margin-bottom:0;border-bottom:0;border-radius:14px 14px 0 0}
+    .tw tr.comprow{border-top:1px dashed var(--line);border-radius:0 0 14px 14px}
+    .tw tr.comprow td.c-name{font-size:15px}
   }
   .lock{max-width:520px;margin:12vh auto;text-align:center}
   .calhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -377,8 +387,8 @@
       </div>
       <div class="tw">
         <table>
-          <thead><tr><th>#</th><th>Gość</th><th>Szkoła / klasa</th><th>Osoba towarzysząca</th><th>Tel. matka</th><th>Tel. ojciec</th><th>Płatność</th><th>Wpłacono</th><th>Zostało</th><th></th></tr></thead>
-          <tbody id="tbody"><tr><td colspan="10" class="empty c-empty">Ładowanie…</td></tr></tbody>
+          <thead><tr><th>#</th><th>Osoba</th><th>Szkoła i klasa</th><th>Tel. matka</th><th>Tel. ojciec</th><th>Płatność</th><th>Wpłacono</th><th>Zostało</th><th></th></tr></thead>
+          <tbody id="tbody"><tr><td colspan="9" class="empty c-empty">Ładowanie…</td></tr></tbody>
         </table>
       </div>
       <div class="btns">
@@ -653,28 +663,37 @@ function renderList(){
     if(schoolF&&r.school!==schoolF)return false;
     if(classF&&r.cls!==classF)return false;
     if(q&&!(fullName(r)+" "+(r.companion||"")+" "+phM(r)+" "+(r.phoneO||"")+" "+(r.compPhoneM||"")+" "+(r.compPhoneO||"")+" "+scLabel(r)).toLowerCase().includes(q))return false;return true;});
-  if(!list.length){tb.innerHTML='<tr><td colspan="10" class="empty c-empty">'+(rows.length?"Brak wyników.":"Lista jest pusta – dodaj pierwszą osobę powyżej.")+'</td></tr>';return;}
+  if(!list.length){tb.innerHTML='<tr><td colspan="9" class="empty c-empty">'+(rows.length?"Brak wyników.":"Lista jest pusta – dodaj pierwszą osobę powyżej.")+'</td></tr>';return;}
   let lastS=null,lastC=null,n=0;
   const grpStats=(f)=>{const g=list.filter(({r})=>f(r)).map(x=>x.r);const p=g.reduce((a,r)=>a+persons(r),0);const paid=g.reduce((a,r)=>a+paidOf(r),0);return `${p} os. · wpłacono ${zl(paid)}`;};
   list.forEach(({r})=>{
     const sName=r.school&&schoolIdx(r.school)!==999?r.school:"Bez szkoły",cName=r.cls||"";
-    if(sName!==lastS){lastS=sName;lastC=null;const g=document.createElement("tr");g.className="grp school";const t=document.createElement("td");t.colSpan=10;t.textContent=sName;
+    if(sName!==lastS){lastS=sName;lastC=null;const g=document.createElement("tr");g.className="grp school";const t=document.createElement("td");t.colSpan=9;t.textContent=sName;
       const sm=document.createElement("small");sm.textContent=grpStats(x=>(x.school&&schoolIdx(x.school)!==999?x.school:"Bez szkoły")===sName);t.appendChild(sm);g.appendChild(t);tb.appendChild(g);}
-    if(sName!=="Bez szkoły"&&cName!==lastC){lastC=cName;n=0;const g=document.createElement("tr");g.className="grp";const t=document.createElement("td");t.colSpan=10;t.textContent="Klasa "+(cName||"?");
+    if(sName!=="Bez szkoły"&&cName!==lastC){lastC=cName;n=0;const g=document.createElement("tr");g.className="grp";const t=document.createElement("td");t.colSpan=9;t.textContent="Klasa "+(cName||"?");
       const sm=document.createElement("small");sm.textContent=grpStats(x=>x.school===sName&&(x.cls||"")===cName);t.appendChild(sm);g.appendChild(t);tb.appendChild(g);}
     const i=n++;
-    const tr=document.createElement("tr");if(r.id===editId)tr.className="editing";
-    const td=(t,c)=>{const d=document.createElement("td");if(c)d.className=c;if(t!=null)d.textContent=t;tr.appendChild(d);return d;};
-    td(i+1,"num");td(fullName(r),"c-name");{const c=td(scLabel(r)||"—","c-sc");c.innerHTML="";const sp=document.createElement("span");sp.className="sc";sp.textContent=scLabel(r)?"🏫 "+scLabel(r):"—";c.appendChild(sp);}let compCell=null;if(r.companion){const c=td(r.companion,"c-comp");compCell=c;c.dataset.l="Osoba towarzysząca";const cp=compPhones(r);if(cp){const sp=document.createElement("span");sp.className="cph";sp.textContent="📞 "+cp;c.appendChild(sp);}}else td("—","c-comp hide-m");const pm=td(phM(r)||"—","c-ph");pm.dataset.l="Tel. matka";pm.style.whiteSpace="nowrap";const po=td(fmtPhone(r.phoneO)||"—","c-ph");po.dataset.l="Tel. ojciec";po.style.whiteSpace="nowrap";
-    const seg=makeSeg(r,"status");
-    {const sc=td(null,"c-seg");if(r.companion)sc.dataset.l="Płatność gościa";sc.appendChild(seg);}if(compCell)compCell.appendChild(makeSeg(r,"compStatus"));
-    td(zl(paidOf(r))).dataset.l="Wpłacono";td(zl(price()*persons(r)-paidOf(r))).dataset.l="Zostało";
-    const act=td(null,"c-act");act.style.whiteSpace="nowrap";
+    const hasC=!!r.companion;
+    const mk=cls=>{const tr=document.createElement("tr");tr.className=(cls+(r.id===editId?" editing":"")).trim();tb.appendChild(tr);return tr;};
+    const td=(row,t,c,l)=>{const d=document.createElement("td");if(c)d.className=c;if(t!=null)d.textContent=t;if(l)d.dataset.l=l;row.appendChild(d);return d;};
+    const tr=mk(hasC?"has-comp":"");
+    td(tr,i+1,"num");td(tr,fullName(r),"c-name");
+    td(tr,r.school?"🏫 "+r.school+(r.cls?" · klasa: "+r.cls:""):"—","c-sc");
+    td(tr,phM(r)||"—","c-ph","Tel. matka");td(tr,fmtPhone(r.phoneO)||"—","c-ph","Tel. ojciec");
+    td(tr,null,"c-seg",hasC?"Płatność gościa":"Płatność").appendChild(makeSeg(r,"status"));
+    const pg=payFor(statusOf(r));td(tr,zl(pg),"c-money","Wpłacono");td(tr,zl(price()-pg),"c-money","Zostało");
+    const act=td(tr,null,"c-act");
     const e=document.createElement("button");e.className="icon";e.textContent="Edytuj";e.onclick=()=>startEdit(r);
     const x=document.createElement("button");x.className="icon del";x.textContent="Usuń";
     x.onclick=async()=>{if(x.dataset.sure){try{await db.doc("signups/"+r.id).delete();if(editId===r.id)cancelEdit();}catch(err){$("listMsg").textContent="Nie udało się usunąć.";}}
       else{x.dataset.sure="1";x.textContent="Na pewno?";setTimeout(()=>{delete x.dataset.sure;x.textContent="Usuń";},3000);}};
-    act.append(e,x);tb.appendChild(tr);
+    act.append(e,x);
+    if(hasC){const cr=mk("comprow");const pc=payFor(compStatusOf(r));
+      td(cr,"","num");const nm=td(cr,"↳ "+r.companion,"c-name");const tg=document.createElement("small");tg.className="tag";tg.textContent="os. towarzysząca";nm.appendChild(tg);
+      td(cr,"","c-sc hide-m");
+      td(cr,fmtPhone(r.compPhoneM)||"—","c-ph","Tel. matka");td(cr,fmtPhone(r.compPhoneO)||"—","c-ph","Tel. ojciec");
+      td(cr,null,"c-seg","Płatność os. towarzyszącej").appendChild(makeSeg(r,"compStatus"));
+      td(cr,zl(pc),"c-money","Wpłacono");td(cr,zl(price()-pc),"c-money","Zostało");td(cr,"","c-act hide-m");}
   });
 }
 function makeSeg(r,field){
@@ -1212,7 +1231,7 @@ async function startApp(){
   }else d=makeLocalDb();
   db=d;isAdmin=true;let first=true;
   db.doc("event/info").onSnapshot(s=>{ev={...DEFAULT_EVENT,...(dataOf(s)||{})};if(Number(ev.price)===280&&!ev.p320){ev={...ev,price:320,p320:true};db.doc("event/info").set(ev);return;}if(first){fillSettings();first=false;}if(!draftTheme)fillTheme();render();},()=>{});
-  db.collection("signups").onSnapshot(s=>{rows=docsOf(s);render();},()=>{$("tbody").innerHTML='<tr><td colspan="10" class="empty c-empty">Nie udało się wczytać listy – sprawdź uprawnienia w Firebase.</td></tr>';});
+  db.collection("signups").onSnapshot(s=>{rows=docsOf(s);render();},()=>{$("tbody").innerHTML='<tr><td colspan="9" class="empty c-empty">Nie udało się wczytać listy – sprawdź uprawnienia w Firebase.</td></tr>';});
   db.collection("tasks").onSnapshot(s=>{tasks=docsOf(s);renderTasks();},()=>{$("taskList").innerHTML='<li class="empty">Nie udało się wczytać zadań.</li>';});
   db.collection("paid").onSnapshot(s=>{legacyPaid={};docsOf(s).forEach(x=>{legacyPaid[x.id]=x;});render();},()=>{});
   syncUI();updateNet();fillTheme();render();
