@@ -428,6 +428,7 @@
           <div><label for="ePrice">Cena za osobę (zł)</label><input id="ePrice" type="number" min="0" max="100000"></div>
           <div><label for="eDeposit">Zaliczka za osobę (zł)</label><input id="eDeposit" type="number" min="0" max="100000"></div>
           <div><label for="eLimit">Limit osób (0 = bez limitu)</label><input id="eLimit" type="number" min="0" max="5000"></div>
+          <div><label for="eGoal">Do zebrania łącznie (zł, 0 = liczone z listy)</label><input id="eGoal" type="number" min="0" max="10000000"></div>
         </div>
         <label for="eSchools">Szkoły i klasy – jedna szkoła w linii, klasy po dwukropku</label>
         <textarea id="eSchools" style="min-height:100px" placeholder="Sienkiewicz: A, B, C"></textarea>
@@ -485,7 +486,7 @@
    Przykład: const FIREBASE_CONFIG={apiKey:"…",authDomain:"…",projectId:"…",appId:"…"}; */
 const FIREBASE_CONFIG=null;
 const DEFAULT_SCHOOLS=[{name:"Sienkiewicz",classes:["A","B","C"]},{name:"Norwid",classes:["A","B","C","D"]},{name:"Traugutt",classes:["A","B","C"]}];
-const DEFAULT_EVENT={title:"3/4 metek",date:"",place:"",price:280,deposit:100,limit:170,schools:DEFAULT_SCHOOLS,theme:{preset:"mono",bg:"#0a0a0a",card:"#161616",line:"#2a2a2a",text:"#fafafa",muted:"#9a9a9a",field:"#101010",accent:"#ffffff",accent2:"#8a8a8a",font:"Bricolage Grotesque",kicker:"System organizatorów"}};
+const DEFAULT_EVENT={title:"3/4 metek",date:"",place:"",price:280,deposit:100,limit:170,goal:54400,schools:DEFAULT_SCHOOLS,theme:{preset:"mono",bg:"#0a0a0a",card:"#161616",line:"#2a2a2a",text:"#fafafa",muted:"#9a9a9a",field:"#101010",accent:"#ffffff",accent2:"#8a8a8a",font:"Bricolage Grotesque",kicker:"System organizatorów"}};
 const PRESETS={
   neon:{name:"Neon",bg:"#0f0d17",card:"#1a1726",line:"#2c2840",text:"#f3f0ff",muted:"#a39fbd",field:"#120f1c",accent:"#ff4fa3",accent2:"#7c5cff"},
   gold:{name:"Złoto",bg:"#0d0c0a",card:"#1a1814",line:"#332e24",text:"#f7f1e3",muted:"#b3a88f",field:"#12110e",accent:"#d4af37",accent2:"#f0d78c"},
@@ -511,6 +512,7 @@ function showMsg(el,t,ok){el.textContent=t;el.className="msg "+(ok?"ok":"err");}
 function fmtDate(v){if(!v)return"";const d=new Date(v);if(isNaN(d))return v;return d.toLocaleString("pl-PL",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});}
 function price(){const p=Number(ev.price);return isNaN(p)?250:p;}
 function deposit(){const d=Number(ev.deposit);return Math.min(isNaN(d)?0:d,price());}
+function goal(){const g=Number(ev.goal);return isNaN(g)?0:Math.max(0,g);}
 function limit(){return Number(ev.limit)||0;}
 function persons(r){return r.companion?2:1;}
 function statusOf(r){if(r.status)return r.status;const p=legacyPaid[r.id];if(p&&(p.full||p.paid))return"full";if(p&&p.deposit)return"deposit";return"none";}
@@ -604,7 +606,7 @@ function renderHeader(){
   const tp=totalPersons();
   $("sPersons").textContent=tp;$("sPersonsLbl").textContent=limit()?"Osób / "+limit():"Osób";
   $("sRes").textContent=all.length;$("sDep").textContent=dep;$("sFull").textContent=full;
-  $("sCash").textContent=zl(cash);$("sDue").textContent=zl(expected-cash);
+  $("sCash").textContent=zl(cash);$("sDue").textContent=zl(goal()?Math.max(0,goal()-cash):expected-cash);
   $("bar").style.width=limit()?Math.min(100,tp/limit()*100)+"%":"0";
 }
 function setFormStatus(s){formStatus=s;document.querySelectorAll("#fStatus button").forEach(b=>{b.className=b.dataset.s===s?"on "+s:"";});updateAmount();}
@@ -707,12 +709,12 @@ $("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   ["list","tasks","settings","theme"].forEach(v=>$("v-"+v).classList.toggle("hidden",v!==b.dataset.v));});
 
 function fillSettings(){$("eSchools").value=schools().map(s=>s.name+": "+s.classes.join(", ")).join("\n");$("eTitle").value=ev.title||"";$("eDate").value=ev.date||"";$("ePlace").value=ev.place||"";
-  $("ePrice").value=price();$("eDeposit").value=deposit();$("eLimit").value=ev.limit??170;}
+  $("ePrice").value=price();$("eDeposit").value=deposit();$("eLimit").value=ev.limit??170;$("eGoal").value=goal();}
 $("evForm").addEventListener("submit",async e=>{
   e.preventDefault();const pr=Math.max(0,Number($("ePrice").value)||0);
   const sch=$("eSchools").value.split(/\n/).map(l=>{const [n,c]=l.split(":");const name=(n||"").trim();const classes=(c||"").split(/[,\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);return name?{name,classes:classes.length?classes:["A"]}:null;}).filter(Boolean);
   const rec={schools:sch.length?sch:DEFAULT_SCHOOLS,title:$("eTitle").value.trim()||"Impreza",date:$("eDate").value,place:$("ePlace").value.trim(),price:pr,
-    deposit:Math.min(pr,Math.max(0,Number($("eDeposit").value)||0)),limit:Math.max(0,Number($("eLimit").value)||0)};
+    deposit:Math.min(pr,Math.max(0,Number($("eDeposit").value)||0)),limit:Math.max(0,Number($("eLimit").value)||0),goal:Math.max(0,Number($("eGoal").value)||0)};
   try{await db.doc("event/info").set({...ev,...rec});showMsg($("evMsg"),"Ustawienia zapisane.",true);}
   catch(err){showMsg($("evMsg"),"Nie udało się zapisać ustawień.",false);}
 });
