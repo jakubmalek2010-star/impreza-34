@@ -543,7 +543,7 @@
 /* Opcjonalnie: wklej tu konfigurację Firebase (obiekt firebaseConfig z konsoli),
    wtedy nikt nie musi jej wklejać w Ustawieniach – od razu pojawi się logowanie.
    Przykład: const FIREBASE_CONFIG={apiKey:"…",authDomain:"…",projectId:"…",appId:"…"}; */
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyCelnZbMt0oaC3rVbjw2Prd9nwBeRIABh4",authDomain:"impreza-34.firebaseapp.com",projectId:"impreza-34",storageBucket:"impreza-34.firebasestorage.app",messagingSenderId:"321756061431",appId:"1:321756061431:web:75ea21d2d254972d0efdf2"};
 const DEFAULT_SCHOOLS=[{name:"Sienkiewicz",classes:["A","B","C"]},{name:"Norwid",classes:["A","B","C","D"]},{name:"Traugutt",classes:["A","B","C"]}];
 const DEFAULT_EVENT={title:"3/4 metek",date:"",place:"",price:320,deposit:100,limit:170,goal:54400,schools:DEFAULT_SCHOOLS,theme:{preset:"mono",bg:"#0a0a0a",card:"#161616",line:"#2a2a2a",text:"#fafafa",muted:"#9a9a9a",field:"#101010",accent:"#ffffff",accent2:"#8a8a8a",font:"Bricolage Grotesque",kicker:"System organizatorów"}};
 const PRESETS={
@@ -1271,6 +1271,17 @@ async function startApp(){
   db.collection("tasks").onSnapshot(s=>{tasks=docsOf(s);renderTasks();},()=>{$("taskList").innerHTML='<li class="empty">Nie udało się wczytać zadań.</li>';});
   db.collection("paid").onSnapshot(s=>{legacyPaid={};docsOf(s).forEach(x=>{legacyPaid[x.id]=x;});render();},()=>{});
   syncUI();updateNet();fillTheme();render();
+  if(mode==="cloud")setTimeout(offerMigrate,1500);
+}
+async function offerMigrate(){
+  if(lsGet("app34-migrated",false))return;
+  const st=lsGet("app34-local-v1",{})||{};const keys=Object.keys(st).filter(k=>/^(signups|tasks)\//.test(k));
+  if(!keys.length){lsSet("app34-migrated",true);return;}
+  const n=keys.filter(k=>k.startsWith("signups/")).length,t=keys.length-n;
+  const ok=await askYesNo("Przenieść dane do wspólnej listy?","Na tym urządzeniu są wcześniejsze wpisy: "+n+" osób i "+t+" zadań. Dodać je do wspólnej listy, żeby inni też je widzieli?","Przenieś");
+  lsSet("app34-migrated",true);if(!ok)return;
+  for(const k of keys)await db.doc(k).set(st[k]);
+  flash("✅ Przeniesiono wcześniejsze wpisy do wspólnej listy.");
 }
 
 /* ---------- start ---------- */
