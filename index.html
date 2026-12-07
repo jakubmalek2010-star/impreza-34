@@ -255,6 +255,12 @@
   <div class="kicker">Dostęp zastrzeżony</div>
   <h1>Brak dostępu</h1>
   <p class="note">Ten system jest tylko dla organizatorów. Poproś właściciela o dostęp z rolą Editor.</p>
+  <form id="keyForm" class="hidden" style="text-align:left;margin-top:18px">
+    <label for="keyInput">Wklej link do listy (albo sam kod z końca linku)</label>
+    <input id="keyInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/impreza-34/#…">
+    <div class="btns"><button class="primary" type="submit" style="flex:1">Otwórz listę</button></div>
+    <div class="msg" id="keyMsg"></div>
+  </form>
 </div>
 
 <div class="modal hidden" id="confirmBox" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
@@ -1263,7 +1269,7 @@ async function startApp(){
   const cfg=fbCfg();let d=null;
   if(cfg){mode="cloud";
     try{d=await startCloud(cfg);}catch(e){fail("Nie udało się uruchomić","Nie wczytała się wspólna lista (Firebase). Za pierwszym razem potrzebny jest internet. Sprawdź też, czy konfiguracja jest poprawna.");return;}
-    if(!d){fail("Otwórz link do listy","To jest wspólna lista organizatorów. Otwórz ją z pełnego linku, który dostałeś od organizatora (z kodem na końcu). Potem aplikacja zapamięta listę.");return;}
+    if(!d){$("keyForm").classList.remove("hidden");fail("Otwórz link do listy","To jest wspólna lista organizatorów. Otwórz ją z pełnego linku, który dostałeś od organizatora (z kodem na końcu). Potem aplikacja zapamięta listę.");return;}
   }else d=makeLocalDb();
   db=d;isAdmin=true;let first=true;
   db.doc("event/info").onSnapshot(s=>{ev={...DEFAULT_EVENT,...(dataOf(s)||{})};if(Number(ev.price)===280&&!ev.p320){ev={...ev,price:320,p320:true};db.doc("event/info").set(ev);return;}if(first){fillSettings();first=false;}if(!draftTheme)fillTheme();render();},()=>{});
@@ -1273,6 +1279,9 @@ async function startApp(){
   syncUI();updateNet();fillTheme();render();
   if(mode==="cloud")setTimeout(offerMigrate,1500);
 }
+$("keyForm").addEventListener("submit",e=>{e.preventDefault();const v=$("keyInput").value.trim();const k=(v.includes("#")?v.split("#").pop():v).trim();
+  if(!/^[A-Za-z0-9_-]{20,}$/.test(k)){showMsg($("keyMsg"),"To nie wygląda na link do listy – skopiuj cały link od organizatora.",false);return;}
+  lsSet("app34-room",k);location.reload();});
 async function offerMigrate(){
   if(lsGet("app34-migrated",false))return;
   const st=lsGet("app34-local-v1",{})||{};const keys=Object.keys(st).filter(k=>/^(signups|tasks)\//.test(k));
