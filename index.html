@@ -503,7 +503,7 @@
         <textarea id="fbCfg" style="min-height:110px" placeholder='const firebaseConfig = { apiKey: "…", authDomain: "…", projectId: "…", appId: "…" };'></textarea>
         <div class="btns"><button class="primary" type="button" id="btnFbSave">Włącz wspólną listę</button></div>
       </div>
-      <div id="syncCloud" class="hidden"><div class="btns"><button class="ghost" type="button" id="btnLogout">Wyloguj</button><button class="ghost" type="button" id="btnFbOff">Wyłącz wspólną listę na tym urządzeniu</button></div></div>
+      <div id="syncCloud" class="hidden"><p class="note" id="roomLink" style="word-break:break-all;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)"></p><div class="btns"><button class="primary" type="button" id="btnCopyRoom">Kopiuj link do listy</button><button class="ghost hidden" type="button" id="btnLogout">Wyloguj</button><button class="ghost" type="button" id="btnFbOff">Wyłącz wspólną listę na tym urządzeniu</button></div></div>
       <label style="margin-top:20px">Kopia zapasowa</label>
       <p class="note" style="margin:0">Pobierz plik z całą listą i zadaniami. Ten plik możesz potem wczytać na innym telefonie albo po włączeniu wspólnej listy.</p>
       <div class="btns"><button class="ghost" type="button" id="btnBackup">Pobierz kopię (.json)</button><button class="ghost" type="button" id="btnRestore">Wczytaj kopię</button><input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></div>
@@ -1207,29 +1207,32 @@ function makeLocalDb(){
   };
 }
 const FB="https://www.gstatic.com/firebasejs/10.12.2/";
+function roomKey(){const h=decodeURIComponent((location.hash||"").replace(/^#/,""));if(/^[A-Za-z0-9_-]{20,}$/.test(h)){lsSet("app34-room",h);return h;}const k=lsGet("app34-room",null);return typeof k==="string"&&/^[A-Za-z0-9_-]{20,}$/.test(k)?k:null;}
+let ROOM=null;
 async function startCloud(cfg){
+  ROOM=roomKey();if(!ROOM)return null;
   await loadScript(FB+"firebase-app-compat.js");
-  await Promise.all([loadScript(FB+"firebase-auth-compat.js"),loadScript(FB+"firebase-firestore-compat.js")]);
+  await loadScript(FB+"firebase-firestore-compat.js");
   firebase.initializeApp(cfg);
   const fs=firebase.firestore();
   try{await fs.enablePersistence({synchronizeTabs:true});}catch(e){}
-  fbAuth=firebase.auth();
-  const u=await new Promise(res=>{const un=fbAuth.onAuthStateChanged(x=>{un();res(x);});});
-  if(!u)return null;
-  const w=p=>{p.catch(e=>flash(e&&e.code==="permission-denied"?"⛔ Brak uprawnień – Twojego e-maila nie ma w regułach Firebase.":"Nie udało się zapisać zmiany."));return Promise.resolve();};
+  const P=p=>"rooms/"+ROOM+"/"+p;
+  const w=p=>{p.catch(e=>flash(e&&e.code==="permission-denied"?"⛔ Brak dostępu do tej listy – sprawdź, czy link jest pełny.":"Nie udało się zapisać zmiany."));return Promise.resolve();};
   return{
-    doc:p=>({set:d=>w(fs.doc(p).set(d)),delete:()=>w(fs.doc(p).delete()),onSnapshot:(cb,er)=>fs.doc(p).onSnapshot(cb,er)}),
-    collection:c=>({onSnapshot:(cb,er)=>fs.collection(c).onSnapshot(cb,er)})
+    doc:p=>({set:d=>w(fs.doc(P(p)).set(d)),delete:()=>w(fs.doc(P(p)).delete()),onSnapshot:(cb,er)=>fs.doc(P(p)).onSnapshot(cb,er)}),
+    collection:c=>({onSnapshot:(cb,er)=>fs.collection(P(c)).onSnapshot(cb,er)})
   };
 }
+function shareLink(){return location.origin+location.pathname+"#"+ROOM;}
 function fail(h,t){$("app").classList.add("hidden");$("login").classList.add("hidden");const n=$("noAccess");n.classList.remove("hidden");n.querySelector("h1").textContent=h;n.querySelector(".note").textContent=t;}
 function syncUI(){const cloud=mode==="cloud";
   $("syncLocal").classList.toggle("hidden",cloud);$("syncCloud").classList.toggle("hidden",!cloud);
-  $("syncInfo").textContent=cloud?"✅ Wspólna lista włączona"+(fbAuth&&fbAuth.currentUser?" – zalogowano jako "+fbAuth.currentUser.email:"")+". Działa też bez internetu – zmiany wyślą się same."
+  if(cloud&&ROOM)$("roomLink").textContent=shareLink();
+  $("syncInfo").textContent=cloud?"✅ Wspólna lista włączona. Każdy, kto ma poniższy link, widzi listę i może ją zmieniać – wysyłaj go tylko organizatorom. Działa też bez internetu – zmiany wyślą się same."
     :"Teraz dane są zapisane tylko na tym urządzeniu (działa bez internetu). Żeby Dominik widział tę samą listę, włącz wspólną listę – krok po kroku w pliku INSTRUKCJA.";
   if(FIREBASE_CONFIG)$("btnFbOff").classList.add("hidden");}
 $("btnFbSave").addEventListener("click",()=>{const c=parseCfg($("fbCfg").value);if(!c){showMsg($("syncMsg"),"Nie rozpoznano konfiguracji – wklej cały fragment z apiKey, projectId i appId.",false);return;}lsSet("app34-fb",c);location.reload();});
-$("btnLogout").addEventListener("click",async()=>{try{await fbAuth.signOut();}catch(e){}location.reload();});
+$("btnCopyRoom").addEventListener("click",()=>copy(shareLink(),$("btnCopyRoom"),"Kopiuj link do listy"));
 $("btnFbOff").addEventListener("click",()=>{try{localStorage.removeItem("app34-fb");}catch(e){}location.reload();});
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const m=$("loginMsg");
   try{await fbAuth.signInWithEmailAndPassword($("lEmail").value.trim(),$("lPass").value);location.reload();}
@@ -1260,7 +1263,7 @@ async function startApp(){
   const cfg=fbCfg();let d=null;
   if(cfg){mode="cloud";
     try{d=await startCloud(cfg);}catch(e){fail("Nie udało się uruchomić","Nie wczytała się wspólna lista (Firebase). Za pierwszym razem potrzebny jest internet. Sprawdź też, czy konfiguracja jest poprawna.");return;}
-    if(!d){$("app").classList.add("hidden");$("login").classList.remove("hidden");if(navigator.onLine===false)showMsg($("loginMsg"),"Brak internetu – pierwsze logowanie wymaga połączenia.",false);return;}
+    if(!d){fail("Otwórz link do listy","To jest wspólna lista organizatorów. Otwórz ją z pełnego linku, który dostałeś od organizatora (z kodem na końcu). Potem aplikacja zapamięta listę.");return;}
   }else d=makeLocalDb();
   db=d;isAdmin=true;let first=true;
   db.doc("event/info").onSnapshot(s=>{ev={...DEFAULT_EVENT,...(dataOf(s)||{})};if(Number(ev.price)===280&&!ev.p320){ev={...ev,price:320,p320:true};db.doc("event/info").set(ev);return;}if(first){fillSettings();first=false;}if(!draftTheme)fillTheme();render();},()=>{});
